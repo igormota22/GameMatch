@@ -75,6 +75,18 @@ public sealed class ServicoCatalogoTests
         Assert.Equal(["co-op", "turn-based"], detalhe.Tags);
         Assert.Equal("https://www.freetogame.com/7", detalhe.UrlFonte);
         Assert.Equal("Descrição do jogo 7.", detalhe.Descricao);
+        Assert.Equal("Sinopse do jogo 7.", detalhe.DescricaoCompleta);
+        Assert.Equal("Publicadora 7", detalhe.Publicadora);
+        Assert.Equal("2024-01-01", detalhe.DataLancamento);
+        Assert.Equal(["https://cdn.example/7-1.jpg"], detalhe.Screenshots);
+        Assert.Equal(
+            new RequisitosMinimosDto(
+                "Windows 10",
+                "Intel Core i5",
+                "8 GB",
+                "GTX 1060",
+                "20 GB"),
+            detalhe.RequisitosMinimos);
     }
 
     [Fact]
@@ -147,6 +159,19 @@ public sealed class ServicoCatalogoTests
                 IdExterno = id.ToString(),
                 Titulo = titulo,
                 Descricao = $"Descrição do jogo {id}.",
+                DescricaoCompleta = $"Sinopse do jogo {id}.",
+                Publicadora = $"Publicadora {id}",
+                DataLancamento = new DateOnly(2024, 1, 1),
+                Screenshots = [$"https://cdn.example/{id}-1.jpg"],
+                RequisitosMinimos = """
+                    {
+                      "os": "Windows 10",
+                      "processador": "Intel Core i5",
+                      "memoria": "8 GB",
+                      "placaVideo": "GTX 1060",
+                      "armazenamento": "20 GB"
+                    }
+                    """,
                 Thumbnail = $"https://cdn.example/{id}.jpg",
                 Desenvolvedor = $"Estúdio {id}",
                 UrlFonte = $"https://www.freetogame.com/{id}",

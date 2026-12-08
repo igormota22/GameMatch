@@ -251,6 +251,43 @@ public sealed class CatalogoTests : IClassFixture<FabricaApiComBanco>
         Assert.Contains("action", jogo.Tags);
         Assert.Contains("co-op", jogo.Tags);
         Assert.False(string.IsNullOrWhiteSpace(jogo.Thumbnail));
+        Assert.Equal("Sinopse completa do jogo de teste.", jogo.DescricaoCompleta);
+        Assert.Equal("Publicadora de teste", jogo.Publicadora);
+        Assert.Equal("2024-01-01", jogo.DataLancamento);
+        Assert.Equal(
+            [$"https://cdn.example/{prefixo}-0-1.jpg"],
+            jogo.Screenshots);
+        Assert.NotNull(jogo.RequisitosMinimos);
+        Assert.Equal("Windows 10", jogo.RequisitosMinimos!.Os);
+        Assert.Equal("Intel Core i5", jogo.RequisitosMinimos.Processador);
+        Assert.Equal("8 GB", jogo.RequisitosMinimos.Memoria);
+        Assert.Equal("GTX 1060", jogo.RequisitosMinimos.PlacaVideo);
+        Assert.Equal("20 GB", jogo.RequisitosMinimos.Armazenamento);
+    }
+
+    [Fact]
+    public async Task Detalhe_sem_detalhes_sincronizados_retorna_campos_vazios()
+    {
+        var prefixo = Prefixo();
+        var ids = await SemearAsync(
+            prefixo,
+            SementeSemDetalhes("Sem detalhes", "Strategy", "PC (Windows)"));
+
+        using var cliente = _fabrica.CreateClient();
+        await AutenticarAsync(cliente);
+
+        using var resposta = await cliente.GetAsync($"/catalogo/{ids[0]}");
+        var jogo = await resposta.Content.ReadFromJsonAsync<DetalheResposta>();
+
+        Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
+        Assert.NotNull(jogo);
+        Assert.Equal("Descrição do jogo de teste.", jogo!.Descricao);
+        Assert.Null(jogo.DescricaoCompleta);
+        Assert.Null(jogo.Publicadora);
+        Assert.Null(jogo.DataLancamento);
+        Assert.Empty(jogo.Screenshots);
+        Assert.Null(jogo.RequisitosMinimos);
+        Assert.Equal(["Strategy"], jogo.Generos);
     }
 
     [Theory]
@@ -277,6 +314,13 @@ public sealed class CatalogoTests : IClassFixture<FabricaApiComBanco>
         string plataforma,
         params string[] tags) => new(titulo, genero, plataforma, tags);
 
+    private static JogoSemente SementeSemDetalhes(
+        string titulo,
+        string genero,
+        string plataforma,
+        params string[] tags) =>
+        new(titulo, genero, plataforma, tags, ComDetalhes: false);
+
     private async Task<int[]> SemearAsync(
         string prefixo,
         params JogoSemente[] jogos)
@@ -294,6 +338,27 @@ public sealed class CatalogoTests : IClassFixture<FabricaApiComBanco>
                 IdExterno = $"teste-{prefixo}-{indice}",
                 Titulo = $"{prefixo} {jogo.Titulo}",
                 Descricao = "Descrição do jogo de teste.",
+                DescricaoCompleta = jogo.ComDetalhes
+                    ? "Sinopse completa do jogo de teste."
+                    : null,
+                Publicadora = jogo.ComDetalhes ? "Publicadora de teste" : null,
+                DataLancamento = jogo.ComDetalhes
+                    ? new DateOnly(2024, 1, 1)
+                    : null,
+                Screenshots = jogo.ComDetalhes
+                    ? [$"https://cdn.example/{prefixo}-{indice}-1.jpg"]
+                    : [],
+                RequisitosMinimos = jogo.ComDetalhes
+                    ? """
+                        {
+                          "os": "Windows 10",
+                          "processador": "Intel Core i5",
+                          "memoria": "8 GB",
+                          "placaVideo": "GTX 1060",
+                          "armazenamento": "20 GB"
+                        }
+                        """
+                    : null,
                 Thumbnail = $"https://cdn.example/{prefixo}-{indice}.jpg",
                 Desenvolvedor = "Estúdio de teste",
                 UrlFonte = "https://www.freetogame.com/aurora",
@@ -351,7 +416,8 @@ public sealed class CatalogoTests : IClassFixture<FabricaApiComBanco>
         string Titulo,
         string Genero,
         string Plataforma,
-        string[] Tags);
+        string[] Tags,
+        bool ComDetalhes = true);
 
     private sealed record PaginaResposta(
         List<ItemResposta> Items,
@@ -381,7 +447,19 @@ public sealed class CatalogoTests : IClassFixture<FabricaApiComBanco>
         string UrlFonte,
         List<string> Generos,
         List<string> Plataformas,
-        List<string> Tags);
+        List<string> Tags,
+        string? DescricaoCompleta,
+        string? Publicadora,
+        string? DataLancamento,
+        List<string> Screenshots,
+        RequisitosMinimosResposta? RequisitosMinimos);
+
+    private sealed record RequisitosMinimosResposta(
+        string? Os,
+        string? Processador,
+        string? Memoria,
+        string? PlacaVideo,
+        string? Armazenamento);
 
     private sealed record RespostaAutenticacao(string Token);
 }

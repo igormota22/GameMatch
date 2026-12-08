@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text.Json;
 using GameMatch.Domain.Entidades;
 
 namespace GameMatch.Application.Catalogo;
@@ -8,6 +10,9 @@ namespace GameMatch.Application.Catalogo;
 /// </summary>
 public sealed class ServicoCatalogo(ICatalogoRepositorio repositorio)
 {
+    private static readonly JsonSerializerOptions JsonRequisitos =
+        new(JsonSerializerDefaults.Web);
+
     public async Task<ResultadoListagemCatalogo> ListarAsync(
         ConsultaCatalogo consulta,
         CancellationToken cancellationToken = default)
@@ -52,7 +57,31 @@ public sealed class ServicoCatalogo(ICatalogoRepositorio repositorio)
             jogo.UrlFonte,
             Valores(jogo, TipoCaracteristica.Genero),
             Valores(jogo, TipoCaracteristica.Plataforma),
-            Valores(jogo, TipoCaracteristica.Estilo));
+            Valores(jogo, TipoCaracteristica.Estilo),
+            jogo.DescricaoCompleta,
+            jogo.Publicadora,
+            jogo.DataLancamento?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+            jogo.Screenshots,
+            DeserializarRequisitos(jogo.RequisitosMinimos));
+
+    private static RequisitosMinimosDto? DeserializarRequisitos(string? requisitos)
+    {
+        if (string.IsNullOrWhiteSpace(requisitos))
+        {
+            return null;
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize<RequisitosMinimosDto>(
+                requisitos,
+                JsonRequisitos);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
 
     private static string[] Valores(Jogo jogo, TipoCaracteristica tipo) =>
         jogo.Caracteristicas
