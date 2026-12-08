@@ -88,6 +88,33 @@ public sealed class SincronizacaoCatalogoTests : IClassFixture<FabricaApiComBanc
     }
 
     [Fact]
+    public async Task Sync_persiste_os_detalhes_do_jogo()
+    {
+        var id = IdsUnicos(1)[0];
+
+        using var diretorio = new DiretorioSnapshot()
+            .ComJogos(Jogos([id]))
+            .ComTags("""{ "tags": {} }""")
+            .ComMetadados(Metadados(totalJogos: 1, totalTags: 0));
+
+        await SincronizarAsync(diretorio.Caminho);
+
+        await using var contexto = CriarContexto();
+
+        var jogo = await contexto.Jogos
+            .AsNoTracking()
+            .SingleAsync(jogo => jogo.IdExterno == id.ToString());
+
+        Assert.Equal($"Sinopse completa do jogo {id}.", jogo.DescricaoCompleta);
+        Assert.Equal("Estúdio", jogo.Publicadora);
+        Assert.Equal(new DateOnly(2024, 1, 1), jogo.DataLancamento);
+        Assert.Equal([$"https://cdn.example/{id}-1.jpg"], jogo.Screenshots);
+        Assert.NotNull(jogo.RequisitosMinimos);
+        Assert.Contains("\"os\":\"Windows 10\"", jogo.RequisitosMinimos);
+        Assert.Contains("\"processador\":\"Intel Core i5\"", jogo.RequisitosMinimos);
+    }
+
+    [Fact]
     public async Task Sync_substitui_as_caracteristicas_do_jogo()
     {
         var id = IdsUnicos(1)[0];
@@ -189,6 +216,18 @@ public sealed class SincronizacaoCatalogoTests : IClassFixture<FabricaApiComBanc
                   "title": "Jogo de teste {{id}}",
                   "thumbnail": "https://cdn.example/{{id}}.jpg",
                   "short_description": "Descrição do jogo {{id}}.",
+                  "description": "Sinopse completa do jogo {{id}}.",
+                  "status": "Live",
+                  "screenshots": [
+                    { "id": {{id}}, "image": "https://cdn.example/{{id}}-1.jpg" }
+                  ],
+                  "minimum_system_requirements": {
+                    "os": "Windows 10",
+                    "processor": "Intel Core i5",
+                    "memory": "8 GB",
+                    "graphics": "GTX 1060",
+                    "storage": "20 GB"
+                  },
                   "game_url": "https://www.freetogame.com/g/{{id}}",
                   "genre": "Strategy",
                   "platform": "PC (Windows)",
@@ -205,8 +244,9 @@ public sealed class SincronizacaoCatalogoTests : IClassFixture<FabricaApiComBanc
           "totalJogos": {{totalJogos}},
           "totalTags": {{totalTags}},
           "tagsIgnoradas": [],
+          "detalhesIgnorados": [],
           "origem": "https://www.freetogame.com/api/",
-          "versaoFormato": 1
+          "versaoFormato": 2
         }
         """;
 }

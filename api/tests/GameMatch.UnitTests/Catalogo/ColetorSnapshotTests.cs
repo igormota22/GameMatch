@@ -18,6 +18,8 @@ public sealed class ColetorSnapshotTests
             return caminho switch
             {
                 "/games" => Json(JogosDaFonte),
+                "/game?id=10" => Json(Detalhe(10)),
+                "/game?id=11" => Json(Detalhe(11)),
                 "/filter?tag=action" => Json("""
                     [ { "id": 10, "title": "Aurora", "genre": "Strategy", "platform": "PC (Windows)" } ]
                     """),
@@ -52,6 +54,9 @@ public sealed class ColetorSnapshotTests
             var jogos = await File.ReadAllTextAsync(
                 Path.Combine(diretorio, "jogos.json"));
             Assert.Contains("\"Aurora", jogos);
+            Assert.Contains("\"Sinopse de 10.\"", jogos);
+            Assert.Contains("\"https://cdn.exemplo/10-1.jpg\"", jogos);
+            Assert.Contains("\"minimum_system_requirements\"", jogos);
 
             var tags = await File.ReadAllTextAsync(
                 Path.Combine(diretorio, "tags.json"));
@@ -64,9 +69,18 @@ public sealed class ColetorSnapshotTests
             Assert.Contains("\"totalJogos\": 2", metadados);
             Assert.Contains("\"totalTags\": 1", metadados);
             Assert.Contains("\"vazia\"", metadados);
+            Assert.Contains("\"versaoFormato\": 2", metadados);
+            Assert.Contains("\"detalhesIgnorados\": []", metadados);
 
             Assert.Equal(
-                ["/games", "/filter?tag=action", "/filter?tag=vazia", "/filter?tag=quebrada"],
+                [
+                    "/games",
+                    "/game?id=10",
+                    "/game?id=11",
+                    "/filter?tag=action",
+                    "/filter?tag=vazia",
+                    "/filter?tag=quebrada"
+                ],
                 manipulador.Caminhos);
         }
         finally
@@ -128,9 +142,15 @@ public sealed class ColetorSnapshotTests
     {
         var manipulador = new ManipuladorFake(requisicao =>
         {
-            Assert.Equal("/games", requisicao.RequestUri!.PathAndQuery);
+            var caminho = requisicao.RequestUri!.PathAndQuery;
 
-            return Json(JogosDaFonte);
+            return caminho switch
+            {
+                "/games" => Json(JogosDaFonte),
+                "/game?id=10" => Json(Detalhe(10)),
+                "/game?id=11" => Json(Detalhe(11)),
+                _ => new HttpResponseMessage(HttpStatusCode.NotFound)
+            };
         });
 
         var diretorio = CriarDiretorio();
@@ -153,6 +173,108 @@ public sealed class ColetorSnapshotTests
             Assert.Contains(
                 "GameMatch.Seed",
                 cliente.DefaultRequestHeaders.UserAgent.ToString());
+        }
+        finally
+        {
+            Directory.Delete(diretorio, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task Coletar_detalhe_com_falha_registra_e_prossegue()
+    {
+        var manipulador = new ManipuladorFake(requisicao =>
+        {
+            var caminho = requisicao.RequestUri!.PathAndQuery;
+
+            return caminho switch
+            {
+                "/games" => Json(JogosDaFonte),
+                "/game?id=10" => Json(Detalhe(10)),
+                "/game?id=11" => new HttpResponseMessage(
+                    HttpStatusCode.InternalServerError),
+                _ => new HttpResponseMessage(HttpStatusCode.NotFound)
+            };
+        });
+
+        var diretorio = CriarDiretorio();
+
+        try
+        {
+            var avisos = new List<string>();
+            var resumo = await new ColetorSnapshot(new HttpClient(manipulador))
+                .ColetarAsync(Opcoes([]), diretorio, avisos.Add);
+
+            Assert.Equal(2, resumo.TotalJogos);
+            Assert.Equal([11], resumo.DetalhesIgnorados);
+            Assert.Contains(
+                avisos,
+                aviso => aviso.Contains("detalhe do jogo 11 ignorado"));
+
+            var metadados = await File.ReadAllTextAsync(
+                Path.Combine(diretorio, "metadados.json"));
+            Assert.Contains("\"detalhesIgnorados\": [", metadados);
+            Assert.Contains("11", metadados);
+
+            var snapshot = new Seed.Snapshot.LeitorSnapshot().Ler(diretorio);
+            var comDetalhe = Assert.Single(snapshot.Jogos, jogo => jogo.Id == 10);
+            var semDetalhe = Assert.Single(snapshot.Jogos, jogo => jogo.Id == 11);
+
+            Assert.Equal("Sinopse de 10.", comDetalhe.DescricaoCompleta);
+            Assert.Null(semDetalhe.DescricaoCompleta);
+            Assert.Empty(semDetalhe.Screenshots);
+            Assert.Null(semDetalhe.RequisitosMinimos);
+        }
+        finally
+        {
+            Directory.Delete(diretorio, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task Coletar_detalhe_sem_imagens_ou_requisitos_nao_invalida_snapshot()
+    {
+        const string detalheSemExtras = """
+            {
+              "id": 10,
+              "title": "Aurora",
+              "description": "Sinopse sem extras.",
+              "screenshots": [],
+              "minimum_system_requirements": null
+            }
+            """;
+
+        var manipulador = new ManipuladorFake(requisicao =>
+        {
+            var caminho = requisicao.RequestUri!.PathAndQuery;
+
+            return caminho switch
+            {
+                "/games" => Json(JogosDaFonte),
+                "/game?id=10" => Json(detalheSemExtras),
+                "/game?id=11" => Json(detalheSemExtras.Replace("\"id\": 10", "\"id\": 11")),
+                _ => new HttpResponseMessage(HttpStatusCode.NotFound)
+            };
+        });
+
+        var diretorio = CriarDiretorio();
+
+        try
+        {
+            var resumo = await new ColetorSnapshot(new HttpClient(manipulador))
+                .ColetarAsync(Opcoes([]), diretorio);
+
+            Assert.Empty(resumo.DetalhesIgnorados);
+
+            var snapshot = new Seed.Snapshot.LeitorSnapshot().Ler(diretorio);
+
+            Assert.All(
+                snapshot.Jogos,
+                jogo =>
+                {
+                    Assert.Empty(jogo.Screenshots);
+                    Assert.Null(jogo.RequisitosMinimos);
+                });
         }
         finally
         {
@@ -189,6 +311,25 @@ public sealed class ColetorSnapshotTests
             "freetogame_profile_url": "https://www.freetogame.com/blue-racer"
           }
         ]
+        """;
+
+    private static string Detalhe(int id) => $$"""
+        {
+          "id": {{id}},
+          "title": "Jogo {{id}}",
+          "description": "Sinopse de {{id}}.",
+          "status": "Live",
+          "screenshots": [
+            { "id": 1, "image": "https://cdn.exemplo/{{id}}-1.jpg" }
+          ],
+          "minimum_system_requirements": {
+            "os": "Windows 10",
+            "processor": "Intel Core i5",
+            "memory": "8 GB",
+            "graphics": "GTX 1060",
+            "storage": "20 GB"
+          }
+        }
         """;
 
     private static OpcoesColeta Opcoes(string[] tags) => new()

@@ -103,6 +103,13 @@ internal static class AplicacaoCli
             Console.WriteLine($"  tags ignoradas: {string.Join(", ", resumo.TagsIgnoradas)}");
         }
 
+        if (resumo.DetalhesIgnorados.Count > 0)
+        {
+            Console.WriteLine(
+                $"  detalhes ignorados ({resumo.DetalhesIgnorados.Count}): " +
+                string.Join(", ", resumo.DetalhesIgnorados));
+        }
+
         return 0;
     }
 

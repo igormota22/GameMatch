@@ -4,6 +4,19 @@
     "title": "Aurora Tactics",
     "thumbnail": "https://cdn.example/aurora.jpg",
     "short_description": "Skirmish battles in deep space.",
+    "description": "Comande esquadrões em batalhas táticas no espaço profundo.",
+    "status": "Live",
+    "screenshots": [
+      { "id": 1, "image": "https://cdn.example/aurora-1.jpg" },
+      { "id": 2, "image": "https://cdn.example/aurora-2.jpg" }
+    ],
+    "minimum_system_requirements": {
+      "os": "Windows 10",
+      "processor": "Intel Core i5",
+      "memory": "8 GB",
+      "graphics": "GTX 1060",
+      "storage": "20 GB"
+    },
     "game_url": "https://www.freetogame.com/g/9001/aurora-tactics",
     "genre": "Strategy",
     "platform": "PC (Windows)",

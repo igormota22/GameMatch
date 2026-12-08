@@ -170,8 +170,9 @@ public sealed class RecomendacaoRepositorioTests : IClassFixture<FabricaApiComBa
           "totalJogos": {{totalJogos}},
           "totalTags": {{totalTags}},
           "tagsIgnoradas": [],
+          "detalhesIgnorados": [],
           "origem": "https://www.freetogame.com/api/",
-          "versaoFormato": 1
+          "versaoFormato": 2
         }
         """;
 }

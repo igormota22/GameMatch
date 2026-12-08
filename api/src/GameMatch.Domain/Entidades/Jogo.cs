@@ -14,6 +14,16 @@ public sealed class Jogo
 
     public string Descricao { get; set; } = string.Empty;
 
+    public string? DescricaoCompleta { get; set; }
+
+    public string? Publicadora { get; set; }
+
+    public DateOnly? DataLancamento { get; set; }
+
+    public string[] Screenshots { get; set; } = [];
+
+    public string? RequisitosMinimos { get; set; }
+
     public string Thumbnail { get; set; } = string.Empty;
 
     public string Desenvolvedor { get; set; } = string.Empty;

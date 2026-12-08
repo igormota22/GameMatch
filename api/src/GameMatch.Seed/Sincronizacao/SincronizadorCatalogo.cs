@@ -1,3 +1,4 @@
+using System.Text.Json;
 using GameMatch.Domain.Entidades;
 using GameMatch.Infrastructure.Persistencia;
 using GameMatch.Seed.Snapshot;
@@ -11,6 +12,8 @@ namespace GameMatch.Seed.Sincronizacao;
 /// </summary>
 public sealed class SincronizadorCatalogo(GameMatchDbContext contexto)
 {
+    private static readonly JsonSerializerOptions JsonRequisitos = new(JsonSerializerDefaults.Web);
+
     public async Task<ResumoSincronizacao> SincronizarAsync(
         SnapshotCatalogo snapshot,
         CancellationToken cancellationToken = default)
@@ -118,6 +121,11 @@ public sealed class SincronizadorCatalogo(GameMatchDbContext contexto)
             IdExterno = snapshot.IdExterno,
             Titulo = snapshot.Titulo,
             Descricao = snapshot.Descricao,
+            DescricaoCompleta = snapshot.DescricaoCompleta,
+            Publicadora = snapshot.Publicadora,
+            DataLancamento = snapshot.DataLancamento,
+            Screenshots = [.. snapshot.Screenshots],
+            RequisitosMinimos = SerializarRequisitos(snapshot.RequisitosMinimos),
             Thumbnail = snapshot.Thumbnail,
             Desenvolvedor = snapshot.Desenvolvedor,
             UrlFonte = snapshot.UrlFonte,
@@ -131,11 +139,21 @@ public sealed class SincronizadorCatalogo(GameMatchDbContext contexto)
     {
         jogo.Titulo = snapshot.Titulo;
         jogo.Descricao = snapshot.Descricao;
+        jogo.DescricaoCompleta = snapshot.DescricaoCompleta;
+        jogo.Publicadora = snapshot.Publicadora;
+        jogo.DataLancamento = snapshot.DataLancamento;
+        jogo.Screenshots = [.. snapshot.Screenshots];
+        jogo.RequisitosMinimos = SerializarRequisitos(snapshot.RequisitosMinimos);
         jogo.Thumbnail = snapshot.Thumbnail;
         jogo.Desenvolvedor = snapshot.Desenvolvedor;
         jogo.UrlFonte = snapshot.UrlFonte;
         jogo.SincronizadoEm = coletadoEm;
     }
+
+    private static string? SerializarRequisitos(RequisitosMinimosSnapshot? requisitos) =>
+        requisitos is null
+            ? null
+            : JsonSerializer.Serialize(requisitos, JsonRequisitos);
 
     private static void AdicionarCaracteristicas(
         Jogo jogo,

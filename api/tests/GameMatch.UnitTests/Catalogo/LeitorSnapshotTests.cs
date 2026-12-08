@@ -27,12 +27,37 @@ public sealed class LeitorSnapshotTests
         Assert.Equal(
             "https://www.freetogame.com/aurora-tactics",
             aurora.UrlFonte);
+        Assert.Equal(
+            "Comande esquadrões em batalhas táticas no espaço profundo.",
+            aurora.DescricaoCompleta);
+        Assert.Equal("Aurora Studio", aurora.Publicadora);
+        Assert.Equal(new DateOnly(2024, 1, 1), aurora.DataLancamento);
+        Assert.Equal(
+            ["https://cdn.example/aurora-1.jpg", "https://cdn.example/aurora-2.jpg"],
+            aurora.Screenshots);
+        Assert.Equal(
+            new RequisitosMinimosSnapshot(
+                "Windows 10",
+                "Intel Core i5",
+                "8 GB",
+                "GTX 1060",
+                "20 GB"),
+            aurora.RequisitosMinimos);
+
+        var blueRacer = Assert.Single(
+            snapshot.Jogos,
+            jogo => jogo.IdExterno == "9002");
+
+        Assert.Null(blueRacer.DescricaoCompleta);
+        Assert.Null(blueRacer.RequisitosMinimos);
+        Assert.Empty(blueRacer.Screenshots);
 
         Assert.Equal(["9001"], snapshot.Tags["action"]);
         Assert.Equal(["9001", "9002"], snapshot.Tags["co-op"]);
         Assert.Equal(
             new DateTimeOffset(2026, 11, 16, 12, 0, 0, TimeSpan.Zero),
             snapshot.Metadados.ColetadoEm);
+        Assert.Equal([9002], snapshot.Metadados.DetalhesIgnorados);
     }
 
     [Fact]
@@ -137,6 +162,19 @@ public sealed class LeitorSnapshotTests
             () => new LeitorSnapshot().Ler(diretorio.Caminho));
 
         Assert.Contains("Versão de formato", excecao.Message);
+    }
+
+    [Fact]
+    public void Ler_snapshot_v1_rejeita_indicando_a_versao()
+    {
+        using var diretorio = new DiretorioSnapshot().Completo(
+            metadados: DiretorioSnapshot.Metadados(versaoFormato: 1));
+
+        var excecao = Assert.Throws<FormatoSnapshotInvalidoException>(
+            () => new LeitorSnapshot().Ler(diretorio.Caminho));
+
+        Assert.Contains("Versão de formato", excecao.Message);
+        Assert.Contains("1", excecao.Message);
     }
 
     [Fact]

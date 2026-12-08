@@ -32,10 +32,64 @@ public sealed class LeitorSnapshot
                 jogo.Developer ?? string.Empty,
                 jogo.FreeToGameProfileUrl ?? jogo.GameUrl ?? string.Empty,
                 jogo.Genre!.Trim(),
-                jogo.Platform!.Trim()))
+                jogo.Platform!.Trim(),
+                TextoOpcional(jogo.Description),
+                TextoOpcional(jogo.Publisher),
+                DataOpcional(jogo.ReleaseDate),
+                Imagens(jogo.Screenshots),
+                Requisitos(jogo.MinimumSystemRequirements)))
                 .ToArray(),
             tags,
             metadados);
+    }
+
+    private static string? TextoOpcional(string? valor) =>
+        string.IsNullOrWhiteSpace(valor) ? null : valor.Trim();
+
+    private static DateOnly? DataOpcional(string? valor) =>
+        DateOnly.TryParseExact(
+            valor,
+            "yyyy-MM-dd",
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.None,
+            out var data)
+            ? data
+            : null;
+
+    private static IReadOnlyList<string> Imagens(IReadOnlyList<Coleta.ImagemDaApi>? imagens) =>
+        imagens is null
+            ? Array.Empty<string>()
+            : imagens
+                .Select(imagem => imagem.Image)
+                .Where(url => !string.IsNullOrWhiteSpace(url))
+                .Select(url => url!.Trim())
+                .ToArray();
+
+    private static RequisitosMinimosSnapshot? Requisitos(
+        Coleta.RequisitosMinimosDaApi? requisitos)
+    {
+        if (requisitos is null)
+        {
+            return null;
+        }
+
+        var normalizados = new RequisitosMinimosSnapshot(
+            TextoOpcional(requisitos.Os),
+            TextoOpcional(requisitos.Processor),
+            TextoOpcional(requisitos.Memory),
+            TextoOpcional(requisitos.Graphics),
+            TextoOpcional(requisitos.Storage));
+
+        return normalizados is
+        {
+            Os: null,
+            Processador: null,
+            Memoria: null,
+            PlacaVideo: null,
+            Armazenamento: null
+        }
+            ? null
+            : normalizados;
     }
 
     private static T LerArquivo<T>(string diretorio, string nome)

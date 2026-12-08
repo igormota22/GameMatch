@@ -61,6 +61,19 @@ internal sealed class DiretorioSnapshot : IDisposable
             "title": "{{titulo}}",
             "thumbnail": "https://cdn.example/{{id}}.jpg",
             "short_description": "Descrição de {{titulo}}.",
+            "description": "Sinopse completa de {{titulo}}.",
+            "status": "Live",
+            "screenshots": [
+              { "id": 1, "image": "https://cdn.example/{{id}}-1.jpg" },
+              { "id": 2, "image": "https://cdn.example/{{id}}-2.jpg" }
+            ],
+            "minimum_system_requirements": {
+              "os": "Windows 10",
+              "processor": "Intel Core i5",
+              "memory": "8 GB",
+              "graphics": "GTX 1060",
+              "storage": "20 GB"
+            },
             "game_url": "https://www.freetogame.com/g/{{id}}",
             "genre": "{{genero}}",
             "platform": "{{plataforma}}",
@@ -78,12 +91,13 @@ internal sealed class DiretorioSnapshot : IDisposable
         int totalJogos = 1,
         int totalTags = 1,
         string coletadoEm = "2026-11-16T12:00:00+00:00",
-        int versaoFormato = 1) => $$"""
+        int versaoFormato = 2) => $$"""
         {
           "coletadoEm": "{{coletadoEm}}",
           "totalJogos": {{totalJogos}},
           "totalTags": {{totalTags}},
           "tagsIgnoradas": [],
+          "detalhesIgnorados": [],
           "origem": "https://www.freetogame.com/api/",
           "versaoFormato": {{versaoFormato}}
         }

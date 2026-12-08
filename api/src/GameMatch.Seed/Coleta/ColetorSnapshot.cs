@@ -46,6 +46,36 @@ public sealed class ColetorSnapshot(HttpClient http)
 
         var tags = new SortedDictionary<string, int[]>(StringComparer.OrdinalIgnoreCase);
         var ignoradas = new List<string>();
+        var detalhesIgnorados = new List<int>();
+
+        foreach (var jogo in jogos)
+        {
+            var detalhes = await ColetarDetalheAsync(
+                jogo.Id,
+                detalhesIgnorados,
+                aviso,
+                cancellationToken);
+
+            if (detalhes is null)
+            {
+                continue;
+            }
+
+            jogo.Description = detalhes.Description;
+            jogo.Status = detalhes.Status;
+            jogo.Screenshots = detalhes.Screenshots;
+            jogo.MinimumSystemRequirements = detalhes.MinimumSystemRequirements;
+
+            if (string.IsNullOrWhiteSpace(jogo.Publisher))
+            {
+                jogo.Publisher = detalhes.Publisher;
+            }
+
+            if (string.IsNullOrWhiteSpace(jogo.ReleaseDate))
+            {
+                jogo.ReleaseDate = detalhes.ReleaseDate;
+            }
+        }
 
         foreach (var tag in opcoes.TagsCandidatas
                      .Where(tag => !string.IsNullOrWhiteSpace(tag))
@@ -64,6 +94,7 @@ public sealed class ColetorSnapshot(HttpClient http)
             jogos.Count,
             tags.Count,
             ignoradas,
+            detalhesIgnorados,
             opcoes.BaseUrl,
             MetadadosSnapshot.VersaoFormatoAtual);
 
@@ -73,7 +104,54 @@ public sealed class ColetorSnapshot(HttpClient http)
             jogos.Count,
             tags.Count,
             ignoradas,
+            detalhesIgnorados,
             metadados.ColetadoEm);
+    }
+
+    /// <summary>
+    /// Consulta os dados de detalhe de um jogo com uma única tentativa. Falhas
+    /// isoladas são registradas e não interrompem a coleta.
+    /// </summary>
+    private async Task<JogoDaApi?> ColetarDetalheAsync(
+        int id,
+        ICollection<int> ignorados,
+        Action<string>? aviso,
+        CancellationToken cancellationToken)
+    {
+        var caminho = $"game?id={id}";
+
+        try
+        {
+            var resposta = await http.GetAsync(caminho, cancellationToken);
+
+            if (!resposta.IsSuccessStatusCode)
+            {
+                ignorados.Add(id);
+                aviso?.Invoke(
+                    $"detalhe do jogo {id} ignorado: a fonte respondeu " +
+                    $"{(int)resposta.StatusCode}.");
+                return null;
+            }
+
+            var detalhes = await resposta.Content.ReadFromJsonAsync<JogoDaApi>(
+                Json,
+                cancellationToken);
+
+            if (detalhes is null)
+            {
+                ignorados.Add(id);
+                aviso?.Invoke($"detalhe do jogo {id} ignorado: resposta vazia.");
+            }
+
+            return detalhes;
+        }
+        catch (Exception excecao) when (excecao is
+            HttpRequestException or JsonException or NotSupportedException)
+        {
+            ignorados.Add(id);
+            aviso?.Invoke($"detalhe do jogo {id} ignorado: {excecao.Message}");
+            return null;
+        }
     }
 
     private async Task<int[]?> ColetarTagAsync(
@@ -130,4 +208,5 @@ public sealed record ResumoColeta(
     int TotalJogos,
     int TotalTags,
     IReadOnlyList<string> TagsIgnoradas,
+    IReadOnlyList<int> DetalhesIgnorados,
     DateTimeOffset ColetadoEm);

@@ -3,6 +3,7 @@
   "totalJogos": 2,
   "totalTags": 2,
   "tagsIgnoradas": [],
+  "detalhesIgnorados": [9002],
   "origem": "https://www.freetogame.com/api/",
-  "versaoFormato": 1
+  "versaoFormato": 2
 }

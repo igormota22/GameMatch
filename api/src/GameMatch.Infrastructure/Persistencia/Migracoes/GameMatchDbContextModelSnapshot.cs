@@ -84,11 +84,19 @@ namespace GameMatch.Infrastructure.Persistencia.Migracoes
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<DateOnly?>("DataLancamento")
+                        .HasColumnType("date")
+                        .HasColumnName("data_lancamento");
+
                     b.Property<string>("Descricao")
                         .IsRequired()
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)")
                         .HasColumnName("descricao");
+
+                    b.Property<string>("DescricaoCompleta")
+                        .HasColumnType("text")
+                        .HasColumnName("descricao_completa");
 
                     b.Property<string>("Desenvolvedor")
                         .IsRequired()
@@ -101,6 +109,19 @@ namespace GameMatch.Infrastructure.Persistencia.Migracoes
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
                         .HasColumnName("id_externo");
+
+                    b.Property<string>("Publicadora")
+                        .HasColumnType("text")
+                        .HasColumnName("publicadora");
+
+                    b.Property<string>("RequisitosMinimos")
+                        .HasColumnType("text")
+                        .HasColumnName("requisitos_minimos");
+
+                    b.PrimitiveCollection<string[]>("Screenshots")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("screenshots");
 
                     b.Property<DateTimeOffset>("SincronizadoEm")
                         .HasColumnType("timestamp with time zone")

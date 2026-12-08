@@ -33,6 +33,27 @@ public sealed class JogoConfiguration : IEntityTypeConfiguration<Jogo>
             .HasMaxLength(1000)
             .IsRequired();
 
+        builder.Property(jogo => jogo.DescricaoCompleta)
+            .HasColumnName("descricao_completa")
+            .HasColumnType("text");
+
+        builder.Property(jogo => jogo.Publicadora)
+            .HasColumnName("publicadora")
+            .HasColumnType("text");
+
+        builder.Property(jogo => jogo.DataLancamento)
+            .HasColumnName("data_lancamento")
+            .HasColumnType("date");
+
+        builder.Property(jogo => jogo.Screenshots)
+            .HasColumnName("screenshots")
+            .HasColumnType("text[]")
+            .IsRequired();
+
+        builder.Property(jogo => jogo.RequisitosMinimos)
+            .HasColumnName("requisitos_minimos")
+            .HasColumnType("text");
+
         builder.Property(jogo => jogo.Thumbnail)
             .HasColumnName("thumbnail")
             .HasMaxLength(500)

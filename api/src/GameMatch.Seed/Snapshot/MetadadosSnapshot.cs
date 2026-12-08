@@ -10,10 +10,11 @@ public sealed record MetadadosSnapshot(
     [property: JsonPropertyName("totalJogos")] int TotalJogos,
     [property: JsonPropertyName("totalTags")] int TotalTags,
     [property: JsonPropertyName("tagsIgnoradas")] IReadOnlyList<string> TagsIgnoradas,
+    [property: JsonPropertyName("detalhesIgnorados")] IReadOnlyList<int> DetalhesIgnorados,
     [property: JsonPropertyName("origem")] string Origem,
     [property: JsonPropertyName("versaoFormato")] int VersaoFormato)
 {
-    public const int VersaoFormatoAtual = 1;
+    public const int VersaoFormatoAtual = 2;
 }
 
 /// <summary>
