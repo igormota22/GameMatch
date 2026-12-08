@@ -1,11 +1,26 @@
 {
-  "coletadoEm": "2026-11-16T04:44:51.5484177+00:00",
-  "totalJogos": 416,
+  "coletadoEm": "2026-12-08T07:18:43.9978311+00:00",
+  "totalJogos": 417,
   "totalTags": 30,
   "tagsIgnoradas": [
     "third-person",
     "zombies"
   ],
+  "detalhesIgnorados": [
+    5,
+    641,
+    433,
+    640,
+    572,
+    439,
+    91,
+    434,
+    316,
+    421,
+    117,
+    210,
+    249
+  ],
   "origem": "https://www.freetogame.com/api/",
-  "versaoFormato": 1
+  "versaoFormato": 2
 }
