@@ -33,6 +33,25 @@ export interface ConsultaCatalogo {
   tag?: string;
 }
 
+export interface RequisitosMinimos {
+  os: string | null;
+  processador: string | null;
+  memoria: string | null;
+  placaVideo: string | null;
+  armazenamento: string | null;
+}
+
+export interface JogoDetalhe extends JogoResumo {
+  descricao: string;
+  descricaoCompleta: string | null;
+  publicadora: string | null;
+  dataLancamento: string | null;
+  screenshots: string[];
+  requisitosMinimos: RequisitosMinimos | null;
+  urlFonte: string;
+  tags: string[];
+}
+
 /**
  * Consome os endpoints do catálogo da API através do proxy `/api`. Os filtros
  * vazios são omitidos para que a API aplique os padrões de paginação.
@@ -57,5 +76,9 @@ export class CatalogoService {
 
   obterFiltros(): Observable<FiltrosCatalogo> {
     return this.http.get<FiltrosCatalogo>('/api/catalogo/filtros');
+  }
+
+  obterDetalhe(id: number): Observable<JogoDetalhe> {
+    return this.http.get<JogoDetalhe>(`/api/catalogo/${id}`);
   }
 }

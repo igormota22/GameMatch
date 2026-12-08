@@ -11,6 +11,15 @@ describe('rotas da aplicação', () => {
     expect(typeof rota?.loadComponent).toBe('function');
   });
 
+  it('expõe /catalogo/:id como rota autenticada de detalhes', () => {
+    const rota = routes.find((candidata) => candidata.path === 'catalogo/:id');
+
+    expect(rota).toBeDefined();
+    expect(rota?.canActivate).toContain(autenticadoGuard);
+    expect(rota?.title).toBe('GameMatch — Detalhes do jogo');
+    expect(typeof rota?.loadComponent).toBe('function');
+  });
+
   it('mantém /perfil como rota autenticada', () => {
     const rota = routes.find((candidata) => candidata.path === 'perfil');
 

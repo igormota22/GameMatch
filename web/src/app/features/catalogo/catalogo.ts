@@ -1,6 +1,7 @@
 import { Component, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
 import { URL_FREETOGAME } from '../../core/configuracao/atribuicao';
 import {
@@ -19,7 +20,7 @@ const FILTROS_VAZIOS: FiltrosCatalogo = {
 
 @Component({
   selector: 'app-catalogo',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './catalogo.html',
 })
 export class Catalogo implements OnInit {

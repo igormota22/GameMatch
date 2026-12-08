@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { Catalogo } from './catalogo';
 
 interface ItemCatalogo {
@@ -52,7 +53,7 @@ describe('Catalogo', () => {
 
     await TestBed.configureTestingModule({
       imports: [Catalogo],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     }).compileComponents();
 
     fixture = TestBed.createComponent(Catalogo);
@@ -138,6 +139,29 @@ describe('Catalogo', () => {
     const opcoes = Array.from(genero?.options ?? []).map((opcao) => opcao.value);
 
     expect(opcoes).toEqual(['', 'Racing', 'Strategy']);
+  });
+
+  it('navega para os detalhes pela imagem e pelo título, mantendo o favorito independente', async () => {
+    await carregarInicial({
+      items: [item(1, 'Aurora Tactics')],
+      pagina: 1,
+      tamanho: 24,
+      total: 1,
+    });
+
+    const capa = elemento().querySelector<HTMLAnchorElement>('li.cartao-jogo > a');
+    const titulo = elemento().querySelector<HTMLAnchorElement>('h3 a');
+    const favoritar = elemento().querySelector<HTMLButtonElement>(
+      '[aria-label="Favoritar Aurora Tactics"]',
+    );
+
+    expect(capa?.getAttribute('href')).toBe('/catalogo/1');
+    expect(capa?.getAttribute('aria-label')).toBe(
+      'Abrir os detalhes de Aurora Tactics',
+    );
+    expect(titulo?.getAttribute('href')).toBe('/catalogo/1');
+    expect(favoritar).not.toBeNull();
+    expect(favoritar!.closest('a')).toBeNull();
   });
 
   it('pesquisa por título com debounce e volta para a primeira página', async () => {

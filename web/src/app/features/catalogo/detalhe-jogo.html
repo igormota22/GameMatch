@@ -1,0 +1,262 @@
+<section class="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+  <a routerLink="/catalogo" class="link-formulario w-fit">
+    ← Voltar ao catálogo
+  </a>
+
+  @if (carregando()) {
+    <p class="superficie-papel p-4 text-sm text-tinta-suave" role="status">
+      Carregando os detalhes do jogo...
+    </p>
+  } @else if (naoEncontrado()) {
+    <div class="superficie-papel p-6 text-sm text-tinta" role="status">
+      <p class="font-display text-xl uppercase tracking-wide text-marinho">
+        Jogo não encontrado.
+      </p>
+      <p class="mt-1 text-tinta-suave">
+        O jogo solicitado não pertence ao catálogo sincronizado.
+      </p>
+      <a
+        routerLink="/catalogo"
+        class="botao-formulario botao-formulario--primario mt-4 inline-flex"
+      >
+        Voltar ao catálogo
+      </a>
+    </div>
+  } @else if (erro()) {
+    <div class="aviso-formulario aviso-formulario--erro" role="alert">
+      <p>{{ erro() }}</p>
+      <button
+        type="button"
+        class="botao-formulario botao-formulario--secundario mt-3"
+        (click)="carregar()"
+      >
+        Tentar novamente
+      </button>
+    </div>
+  } @else if (jogo(); as detalhe) {
+    <header class="flex flex-wrap items-start justify-between gap-4">
+      <div class="max-w-2xl">
+        <p class="etiqueta-promo">Detalhes do jogo</p>
+        <h1
+          class="mt-3 font-display text-4xl uppercase leading-none tracking-wide text-marinho sm:text-5xl"
+        >
+          {{ detalhe.titulo }}
+        </h1>
+        <p class="mt-3 text-sm text-tinta-suave">
+          {{ detalhe.desenvolvedor }}
+        </p>
+      </div>
+      <span class="selo-locadora hidden shrink-0 sm:grid" aria-hidden="true">
+        Ficha<br />completa
+      </span>
+    </header>
+
+    @if (erroFavorito()) {
+      <div class="aviso-formulario aviso-formulario--erro" role="alert">
+        {{ erroFavorito() }}
+      </div>
+    }
+
+    <div class="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div class="flex flex-col gap-4">
+        @if (imagemAtual(); as imagem) {
+          <figure class="cartao-jogo overflow-hidden">
+            <img
+              [src]="imagem"
+              [alt]="altImagem(imagemSelecionada())"
+              class="aspect-video w-full object-cover"
+            />
+
+            @if (galeria().length > 1) {
+              <figcaption class="border-t-2 border-marinho p-3">
+                <ul
+                  class="flex flex-wrap gap-2"
+                  [attr.aria-label]="'Imagens de ' + detalhe.titulo"
+                >
+                  @for (miniatura of galeria(); track $index) {
+                    <li>
+                      <button
+                        type="button"
+                        class="overflow-hidden rounded-etiqueta border-2 border-marinho/30"
+                        [class.border-marinho]="$index === imagemSelecionada()"
+                        [attr.aria-pressed]="$index === imagemSelecionada()"
+                        [attr.aria-label]="altImagem($index)"
+                        (click)="selecionarImagem($index)"
+                      >
+                        <img
+                          [src]="miniatura"
+                          alt=""
+                          loading="lazy"
+                          class="h-16 w-24 object-cover"
+                        />
+                      </button>
+                    </li>
+                  }
+                </ul>
+              </figcaption>
+            }
+          </figure>
+        }
+
+        <section
+          class="superficie-papel p-5"
+          aria-labelledby="sinopse-titulo"
+        >
+          <h2
+            id="sinopse-titulo"
+            class="font-display text-2xl uppercase tracking-wide text-marinho"
+          >
+            Sinopse
+          </h2>
+          <p class="mt-2 whitespace-pre-line text-sm text-tinta">
+            {{ detalhe.descricaoCompleta || detalhe.descricao }}
+          </p>
+        </section>
+      </div>
+
+      <aside class="flex flex-col gap-4">
+        <section
+          class="superficie-papel p-5"
+          aria-labelledby="ficha-titulo"
+        >
+          <h2
+            id="ficha-titulo"
+            class="font-display text-2xl uppercase tracking-wide text-marinho"
+          >
+            Ficha do jogo
+          </h2>
+
+          <dl class="mt-3 grid gap-2 text-sm text-tinta">
+            @if (dataLancamento(); as data) {
+              <div>
+                <dt class="font-semibold">Lançamento</dt>
+                <dd class="text-tinta-suave">{{ data }}</dd>
+              </div>
+            }
+
+            @if (detalhe.publicadora) {
+              <div>
+                <dt class="font-semibold">Publicadora</dt>
+                <dd class="text-tinta-suave">{{ detalhe.publicadora }}</dd>
+              </div>
+            }
+
+            <div>
+              <dt class="font-semibold">Desenvolvedora</dt>
+              <dd class="text-tinta-suave">{{ detalhe.desenvolvedor }}</dd>
+            </div>
+
+            @if (detalhe.generos.length > 0) {
+              <div>
+                <dt class="font-semibold">Gêneros</dt>
+                <dd class="text-tinta-suave">{{ detalhe.generos.join(', ') }}</dd>
+              </div>
+            }
+
+            @if (detalhe.plataformas.length > 0) {
+              <div>
+                <dt class="font-semibold">Plataformas</dt>
+                <dd class="text-tinta-suave">
+                  {{ detalhe.plataformas.join(', ') }}
+                </dd>
+              </div>
+            }
+
+            @if (detalhe.tags.length > 0) {
+              <div>
+                <dt class="font-semibold">Tags</dt>
+                <dd class="text-tinta-suave">{{ detalhe.tags.join(', ') }}</dd>
+              </div>
+            }
+          </dl>
+        </section>
+
+        @if (requisitos().length > 0) {
+          <section
+            class="superficie-papel p-5"
+            aria-labelledby="requisitos-titulo"
+          >
+            <h2
+              id="requisitos-titulo"
+              class="font-display text-2xl uppercase tracking-wide text-marinho"
+            >
+              Requisitos mínimos
+            </h2>
+
+            <dl class="mt-3 grid gap-2 text-sm text-tinta">
+              @for (campo of requisitos(); track campo.rotulo) {
+                <div>
+                  <dt class="font-semibold">{{ campo.rotulo }}</dt>
+                  <dd class="text-tinta-suave">{{ campo.valor }}</dd>
+                </div>
+              }
+            </dl>
+          </section>
+        }
+
+        <section
+          class="superficie-papel p-5"
+          aria-labelledby="links-titulo"
+        >
+          <h2
+            id="links-titulo"
+            class="font-display text-2xl uppercase tracking-wide text-marinho"
+          >
+            Links
+          </h2>
+
+          <div class="mt-3 flex flex-col gap-2">
+            <a
+              [href]="detalhe.urlFonte"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="botao-formulario botao-formulario--secundario"
+              [attr.aria-label]="
+                'Abrir a página de ' + detalhe.titulo + ' na FreeToGame em nova aba'
+              "
+            >
+              Ver na FreeToGame
+            </a>
+
+            <a
+              [href]="trailer()"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="botao-formulario botao-formulario--secundario"
+              [attr.aria-label]="
+                'Buscar o trailer de ' + detalhe.titulo + ' no YouTube em nova aba'
+              "
+            >
+              Buscar trailer no YouTube
+            </a>
+          </div>
+        </section>
+
+        <button
+          type="button"
+          class="botao-formulario w-full"
+          [class.botao-formulario--primario]="favoritos.estaFavoritado(detalhe.id)"
+          [class.botao-formulario--secundario]="!favoritos.estaFavoritado(detalhe.id)"
+          [attr.aria-pressed]="favoritos.estaFavoritado(detalhe.id)"
+          [attr.aria-label]="'Favoritar ' + detalhe.titulo"
+          (click)="alternarFavorito()"
+        >
+          {{ favoritos.estaFavoritado(detalhe.id) ? 'Favoritado' : 'Favoritar' }}
+        </button>
+      </aside>
+    </div>
+
+    <p class="text-xs text-tinta-suave">
+      Dados fornecidos por
+      <a
+        [href]="urlFreetogame"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="link-formulario"
+      >
+        FreeToGame.com
+      </a>
+      .
+    </p>
+  }
+</section>

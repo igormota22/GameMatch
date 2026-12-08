@@ -127,16 +127,24 @@
     <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Jogos do catálogo">
       @for (jogo of resultado.items; track jogo.id) {
         <li class="cartao-jogo">
-          <img
-            [src]="jogo.thumbnail"
-            [alt]="'Capa de ' + jogo.titulo"
-            loading="lazy"
-            class="aspect-video w-full border-b-2 border-marinho object-cover"
-          />
+          <a
+            [routerLink]="['/catalogo', jogo.id]"
+            class="block"
+            [attr.aria-label]="'Abrir os detalhes de ' + jogo.titulo"
+          >
+            <img
+              [src]="jogo.thumbnail"
+              [alt]="'Capa de ' + jogo.titulo"
+              loading="lazy"
+              class="aspect-video w-full border-b-2 border-marinho object-cover"
+            />
+          </a>
           <div class="flex flex-1 flex-col gap-3 p-4">
             <div>
               <h3 class="font-display text-xl uppercase leading-tight tracking-wide text-marinho">
-                {{ jogo.titulo }}
+                <a [routerLink]="['/catalogo', jogo.id]" class="hover:text-eletrico">
+                  {{ jogo.titulo }}
+                </a>
               </h3>
               <p class="mt-1 text-xs text-tinta-suave">{{ jogo.desenvolvedor }}</p>
             </div>

@@ -38,6 +38,13 @@ export const routes: Routes = [
       import('./features/catalogo/catalogo').then((modulo) => modulo.Catalogo),
   },
   {
+    path: 'catalogo/:id',
+    title: 'GameMatch — Detalhes do jogo',
+    canActivate: [autenticadoGuard],
+    loadComponent: () =>
+      import('./features/catalogo/detalhe-jogo').then((modulo) => modulo.DetalheJogo),
+  },
+  {
     path: 'recomendacoes',
     title: 'GameMatch — Recomendações',
     canActivate: [autenticadoGuard],
