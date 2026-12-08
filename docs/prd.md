@@ -156,7 +156,10 @@ Itens confirmados pelo solicitante como MVP:
    plataforma e demais características disponíveis.
 2. Resultados exibem card com dados do jogo (imagem, gênero, plataforma,
    desenvolvedor) e atribuição FreeToGame.
-3. **Erro/ausência de dados:** nenhum resultado → estado vazio com sugestão
+3. Ao abrir os detalhes de um jogo, o usuário vê sinopse, data de lançamento,
+   imagens, demais dados da fonte e links para a página do jogo e para o
+   trailer, podendo favoritar ali mesmo.
+4. **Erro/ausência de dados:** nenhum resultado → estado vazio com sugestão
    de limpar filtros.
 
 ### J-4 — Receber recomendações personalizadas
@@ -222,6 +225,7 @@ Itens confirmados pelo solicitante como MVP:
 | RF-07 | O sistema deve exibir catálogo de jogos gratuitos a partir dos dados sincronizados da FreeToGame | P0 | RB-08, RB-12; depende de sincronização (§11) |
 | RF-08 | O sistema deve permitir busca por nome e filtros por gênero, plataforma e demais características disponíveis nos dados | P0 | RB-09 |
 | RF-09 | O sistema deve exibir estado vazio quando a busca/filtro não retornar resultados | P0 | — |
+| RF-20 | O sistema deve exibir a página de detalhes de um jogo em rota própria (`/catalogo/{id}`), com sinopse, data de lançamento, imagens, gêneros, plataformas, tags, desenvolvedora, publicadora, requisitos mínimos quando disponíveis, link para a página FreeToGame e link externo para o trailer | P0 | RB-08, RB-17; depende de RF-07 |
 
 ### Recomendações e compatibilidade
 
@@ -273,6 +277,7 @@ Itens confirmados pelo solicitante como MVP:
 | RB-14 | Um jogo pode ser favoritado uma única vez por usuário; remover o favorito não afeta avaliações; não há limite de favoritos |
 | RB-15 | Cada usuário avalia um jogo no máximo uma vez, com nota de 1 a 5 estrelas; a avaliação pode ser alterada ou removida |
 | RB-16 | As preferências de gênero, plataforma e estilo usam exclusivamente o vocabulário do catálogo sincronizado: a API rejeita valores ausentes no catálogo e a interface oferece apenas essas opções; valores legados fora do catálogo permanecem visíveis e removíveis, mas não podem ser recriados |
+| RB-17 | Os dados de detalhes do jogo (sinopse completa, imagens, publicadora, data de lançamento, requisitos mínimos) vêm exclusivamente do snapshot sincronizado; como a FreeToGame não fornece trailer, a interface oferece link externo para a busca do título em nova aba (decisão do solicitante) |
 
 ## 9. Requisitos não funcionais
 
@@ -316,7 +321,7 @@ Itens confirmados pelo solicitante como MVP:
 - **CA-07** (RF-05): Dado um perfil com apenas campos opcionais ausentes,
   quando ele é salvo, então aceita-se o salvamento (opcionais podem ficar vazios).
 
-### Catálogo (RF-07 a RF-09)
+### Catálogo (RF-07 a RF-09 e RF-20)
 
 - **CA-08** (RF-07): Dado um catálogo sincronizado, quando o usuário abre o
   catálogo, então os jogos são exibidos com dados de origem e atribuição
@@ -326,6 +331,17 @@ Itens confirmados pelo solicitante como MVP:
   o resultado satisfaz ambas as condições.
 - **CA-10** (RF-09): Dada uma busca sem resultados, então é exibido estado
   vazio com opção de limpar a busca/filtros.
+- **CA-24** (RF-20): Dado um jogo existente no catálogo, quando o usuário
+  autenticado abre `/catalogo/{id}` (a partir do card ou de link direto), então
+  a página exibe sinopse, data de lançamento, imagens, gêneros, plataformas,
+  tags, desenvolvedora, publicadora, requisitos mínimos quando disponíveis e
+  os links da fonte e do trailer em nova aba; dado um identificador
+  inexistente, então exibe-se mensagem de jogo não encontrado com caminho de
+  volta ao catálogo.
+- **CA-25** (RF-20): Dada a coleta do snapshot com a fonte disponível, então
+  cada jogo é gravado com os dados de detalhe; falhando a consulta do detalhe
+  de um jogo, então os demais são gravados normalmente e a ocorrência fica
+  registrada nos metadados, sem interromper a coleta.
 
 ### Recomendações (RF-10 a RF-13)
 
@@ -394,7 +410,7 @@ Itens confirmados pelo solicitante como MVP:
 |---|---|---|
 | Usuário / Conta | e-mail/login, senha (hash), dados de conta | Criada no cadastro; alteração de senha; **sem exclusão no MVP** |
 | Perfil gamer | gêneros favoritos*, plataformas*, estilos de gameplay (tags do catálogo), tempo de sessão típico | Criado após cadastro; editável; alimenta recomendações |
-| Jogo | dados da FreeToGame (id externo, título, gêneros, plataformas, desenvolvedor, thumbnail, descrição, atribuição) | Somente criado/atualizado pela sincronização |
+| Jogo | dados da FreeToGame (id externo, título, gêneros, plataformas, desenvolvedor, thumbnail, descrição e resumo, sinopse completa, imagens, publicadora, data de lançamento, requisitos mínimos, URL da fonte, atribuição) | Somente criado/atualizado pela sincronização |
 | Favorito | usuário + jogo | Criado/removido pelo usuário; único por par |
 | Avaliação | usuário + jogo + nota (1–5) | Única por par; editável/removível |
 | Recomendação | usuário + jogo + pontuação + fatores | Calculada sob demanda (não necessariamente persistida — decisão de design no TDD) |

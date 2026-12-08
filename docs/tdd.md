@@ -69,6 +69,7 @@ deste documento, revogável na revisão.
 | DT-17 | Motor de recomendação em `Domain` | Calculadora pura em `GameMatch.Domain` (sem EF/HTTP), recebendo preferências e características como entradas | existente (previsto) + proposta | `docs/arquitetura.md` prevê a calculadora no `Domain` | Testável em unit test puro; regra pura conforme a tabela de camadas | Cálculo no `Infrastructure`/handler | `Application` orquestra: carrega dados → chama `Domain` → projeta DTO |
 | DT-18 | Vocabulário das preferências | A interface monta gêneros, plataformas e estilos a partir de `GET /catalogo/filtros`; o `ServicoPerfil` valida cada valor contra as características do catálogo (`genero`, `plataforma`, `tag`) e responde **422** em ProblemDetails quando algum não existe, gravando nada. Valores legados fora do catálogo continuam retornados por `GET /perfil` e podem ser omitidos no `PUT`, mas não podem ser reenviados como novos | proposta | Revisão com o solicitante em `preferencias-catalogo` (RB-16, CA-21/22) | Impede vocabulário divergente entre perfil e catálogo, pré-requisito da recomendação da F3 | Confiar apenas nos selects da UI; aceitar texto livre | Toda preferência nova depende do catálogo sincronizado; repositório de perfil passa a consultar o catálogo na validação |
 | DT-19 | Identidade visual | Design system da locadora dos anos 90 via tokens `@theme` do Tailwind v4: paleta (azul-marinho, azul elétrico, amarelo, papel, cores promocionais), tipografia livre auto-hospedada (`woff2` em `web/public/fontes`) e texturas CSS; aplicação por etapas (fundação → shell → página inicial → demais páginas) | proposta | Solicitante (`identidade-visual-locadora`, RF-19) | Reaproveita a pilha Tailwind (DT-04) sem novas dependências; identidade consistente e reutilizável | Componentes de UI próprios; CSS-in-JS; fontes via CDN | Páginas ainda não reformuladas mantêm a paleta anterior até suas changes; tokens compartilhados garantem consistência |
+| DT-20 | Detalhes do jogo | A coleta passa a consultar `GET /api/game?id=` por jogo para gravar sinopse completa, imagens, publicadora, data de lançamento, requisitos mínimos e status em `jogos.json` (`versaoFormato: 2`); falha por jogo é tolerada e registrada em `metadados.json` (novo campo `detalhesIgnorados`); `Jogo` ganha colunas nullable e `JogoDetalheDto` é ampliado; trailer = link externo para busca no YouTube em nova aba (a fonte não fornece trailer) | confirmada (solicitante) | Solicitante (`detalhes-jogo`), RF-20 | Mantém o modo offline (DT-11) e oferece dados completos sem chamada em tempo real na aplicação | Coleta sob demanda na API; scraping da página da fonte; player de trailer embutido | Snapshot v1 deixa de ser válido: recolher o snapshot na mesma change; exige nova migration aditiva |
 
 ## 3. Arquitetura e estrutura
 
@@ -244,7 +245,7 @@ Todos exigem `Authorization: Bearer <token>` (DT-03) exceto onde indicado.
 | `PUT` | `/perfil` | RF-05 | `PerfilSalvarDto` (obrigatório: `generos[]`, `plataformas[]`; opcional: `estilos[]`; valores devem existir no catálogo — DT-18) | `PerfilDto` | 401, 422 (validação, incluindo valor fora do catálogo) |
 | `GET` | `/catalogo?pagina=1&tamanho=24&busca=&genero=&plataforma=&tag=` | RF-07/08 | query strings combináveis (RB-09) | `PaginaDto<JogoResumoDto>` (`items`, `pagina`, `tamanho`, `total`) | 401, 400 (parâmetros inválidos) |
 | `GET` | `/catalogo/filtros` | RF-08 | — | listas de gêneros, plataformas e tags existentes no catálogo | 401 |
-| `GET` | `/catalogo/{id}` | RF-07 | id interno | `JogoDetalheDto` (com características e `urlFonte`) | 401, 404 |
+| `GET` | `/catalogo/{id}` | RF-07, RF-20 | id interno | `JogoDetalheDto` (sinopse completa, imagens, publicadora, data de lançamento, requisitos mínimos, características e `urlFonte`) | 401, 404 |
 | `GET` | `/recomendacoes?experiencia=` | RF-10..15 | `experiencia` opcional = uma das chaves de DT-09 | `{ itens: [RecomendacaoDto] }` — top 12 (DT-14) | 401, **409 `perfil-incompleto`** (CA-13), 404 se `experiencia` desconhecida |
 | `GET` | `/recomendacoes/opcoes` | RF-14 | — | opções do Modo Descoberta (chave + rótulo, de `Descoberta:Opcoes`) | 401 |
 | `GET` | `/favoritos?tamanho=&pagina=` | RF-18 | paginação opcional | `PaginaDto<JogoResumoDto>` | 401 |
@@ -342,15 +343,23 @@ indisponível sem quebrar navegação (RNF-05, comportamento já previsto).
 - Falha de formato do JSON → aborta com mensagem clara e **não** altera o
   banco (transação única).
 - Esquema do snapshot: `jogos.json` é o array do payload da fonte (snake_case,
-  `id` único); `tags.json` é `{"tags": {"<tag>": [ids externos]}}`;
+  `id` único) **enriquecido com os campos de detalhe** (`description`,
+  `screenshots`, `minimum_system_requirements`, `status`, `publisher`,
+  `release_date`); `tags.json` é `{"tags": {"<tag>": [ids externos]}}`;
   `metadados.json` traz `coletadoEm`, `totalJogos`, `totalTags`,
-  `tagsIgnoradas`, `origem` e `versaoFormato` (atual: `1`).
+  `tagsIgnoradas`, `detalhesIgnorados`, `origem` e `versaoFormato`
+  (atual: `2`, desde a change `detalhes-jogo`).
+- A coleta de detalhes (DT-20) consulta `GET /api/game?id=` por jogo após a
+  listagem, com uma tentativa por jogo: falha isolada mantém o jogo com os
+  dados da listagem e incrementa `detalhesIgnorados`, sem interromper a
+  coleta nem invalidar `tags.json`/`metadados.json`.
 - Fatos observados da fonte na coleta de 2026-11-16: 416 jogos; `genre` e
   `platform` vêm como strings únicas (1 gênero e 1 plataforma por jogo); a API
   não expõe a lista de tags (`/api/tags` devolve o HTML da SPA), então a
   coleta percorre 32 tags candidatas conhecidas — 30 retornam jogos e
   `third-person` e `zombies` respondem `500`. `publisher` e `release_date`
-  ficam apenas no snapshot, fora do modelo e do contrato.
+  estavam apenas no snapshot, fora do modelo e do contrato — a change
+  `detalhes-jogo` os incorpora a ambos (DT-20).
 
 ### 5.5 Frontend — rotas novas
 
@@ -358,6 +367,7 @@ indisponível sem quebrar navegação (RNF-05, comportamento já previsto).
 |---|---|---|
 | `/perfil` | autenticado | `features/perfil` (formulário com opções de gênero, plataforma e tag vindas de `/catalogo/filtros`, DT-18) |
 | `/catalogo` | autenticado | `features/catalogo` (pesquisa + filtros + estado vazio CA-10) |
+| `/catalogo/{id}` | autenticado | `features/catalogo` (detalhes do jogo: sinopse, imagens, dados da fonte, trailer em link externo e favoritar, RF-20) |
 | `/recomendacoes` | autenticado | `features/recomendacoes` (inclui Modo Descoberta, CA-14/15) |
 | `/favoritos` | autenticado | `features/favoritos` |
 
@@ -421,6 +431,7 @@ indisponível sem quebrar navegação (RNF-05, comportamento já previsto).
 | TC-06 | RF-14/15, CA-14/15 | Integração: `experiencia` válida/inválida; UI do Modo Descoberta |
 | TC-07 | RF-16..18, CA-16/17 | Integração: idempotência, nota 1–5, remoção, exclusão nas recomendações |
 | TC-08 | RNF-01/03/04/08, CA-18..20 | Suítes verdes (`dotnet test`, `npm test`); rodapé com atribuição; chave JWT obrigatória |
+| TC-09 | RF-20, CA-24/25 | Integração: `GET /catalogo/{id}` com campos novos, 404 e snapshot v2; unit: coleta de detalhes tolera falha por jogo; UI: rota `/catalogo/{id}` (dados, estados, links) |
 
 ## 8. Roadmap de implementação
 
@@ -434,6 +445,7 @@ Sem cronograma/datas (não confirmados); ordem por dependência. Marco **MVP**
 | **F2.5 — Preferências do catálogo** (P0) | RF-05, RF-06, RB-16 (DT-18) | F1 e F2 | Validação do `PUT /perfil` contra as características do catálogo; formulário `/perfil` com opções de gênero, plataforma e tag de `/catalogo/filtros`; tratamento de valores legados | TC-01 verde; CA-06/07/21/22 manual |
 | **F3 — Recomendações + Modo Descoberta** (P1) | RF-10..15 (DT-07..10, DT-12..14) | F1, F2 e F2.5 | `CalculadoraCompatibilidade` no `Domain`; endpoints `/recomendacoes*`; UI `/recomendacoes` com explicação, CTA de perfil incompleto e seletor de experiência | **concluída:** TC-03..TC-06 verdes (74 unit + 48 integração); CA-11..CA-15 verificados manualmente |
 | **F4 — Favoritos e avaliações** (P1) | RF-16..18 (DT-12) | F2 | Endpoints `/favoritos`, `/avaliacoes`; UI `/favoritos` com estrelas e botão nos cards; ligação com exclusão nas recomendações (INV-06) | **concluída:** TC-07 verde (107 unit + 67 integração; 81 web); CA-16/17 e J-6/J-7 verificados manualmente |
+| **F4.5 — Detalhes do jogo** (P0, change `detalhes-jogo`) | RF-20 (DT-20), RF-07 | F2 e F4 | Snapshot v2 com detalhes (coleta + sync); migration das colunas novas; `JogoDetalheDto` ampliado; rota `/catalogo/{id}` com galeria, dados, links e favoritar; cards navegando para os detalhes | TC-09 verde; CA-24/25 verificados manualmente |
 | **F5 — Verificação do MVP** | RNF-03/05/07/08, CA-18..20 | F1..F4 | Revisão de acessibilidade básica, verificação do rodapé, suítes completas, atualização de `docs/ambiente.md` | TC-08 verde; checklist do PRD §5.1 aprovado → **marco MVP** |
 
 - **Validações que bloqueiam fases:** conteúdo do snapshot (bloqueia F2 —
@@ -475,6 +487,7 @@ Sem cronograma/datas (não confirmados); ordem por dependência. Marco **MVP**
 | RF-10..13 | DT-07, DT-08, DT-10, DT-12, DT-14, DT-17 | F3 | TC-03..05 |
 | RF-14/15 | DT-09, DT-13 | F3 | TC-06 |
 | RF-16..18 | DT-12 | F4 | TC-07 |
+| RF-20 (com RF-07) | DT-20 | F4.5 | TC-09 |
 | RNF-01..09 | DT-16, §6 | F5 + contínuo | TC-08 |
 
 ---
