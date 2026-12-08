@@ -135,13 +135,19 @@ em `seed/`; a API e a interface web nunca escrevem nesse diretório.
 
 ```powershell
 # Gera seed/jogos.json, seed/tags.json e seed/metadados.json a partir da FreeToGame
-# (exige internet; a coleta leva cerca de 30 s)
+# (exige internet; a coleta consulta os detalhes de cada jogo e pode levar alguns minutos)
 dotnet run --project api/src/GameMatch.Seed -- coletar
 
 # Popula ou atualiza o banco a partir do snapshot (exige a string de conexão)
 $env:ConnectionStrings__GameMatch = "Host=localhost;Port=5432;Database=gamematch;Username=gamematch;Password=gamematch-dev"
 dotnet run --project api/src/GameMatch.Seed -- sync
 ```
+
+O snapshot atual usa `versaoFormato: 2` e inclui sinopse completa, imagens,
+publicadora, data de lançamento e requisitos mínimos; um snapshot v1 é recusado
+e precisa ser recolhido com `coletar`. Falhas individuais na coleta de detalhes
+não interrompem a operação: os identificadores ficam em `detalhesIgnorados` no
+`metadados.json` e o jogo mantém os dados da listagem.
 
 O `sync` valida o snapshot antes de abrir a transação e é idempotente: rodar
 duas vezes o mesmo snapshot insere na primeira e apenas atualiza na segunda.

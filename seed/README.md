@@ -9,12 +9,14 @@ O snapshot foi coletado da fonte oficial e está versionado:
 
 | Arquivo | Conteúdo |
 |---|---|
-| `jogos.json` | 416 jogos retornados por `https://www.freetogame.com/api/games` |
+| `jogos.json` | 417 jogos de `https://www.freetogame.com/api/games`, enriquecidos com os detalhes de `GET /api/game?id=` |
 | `tags.json` | mapa de 30 tags para os identificadores externos dos jogos |
-| `metadados.json` | data da coleta, contagens, origem e tags ignoradas |
+| `metadados.json` | data da coleta, contagens, origem, tags ignoradas, detalhes ignorados e versão de formato |
 
 As tags `third-person` e `zombies` não entram no mapa porque a fonte responde
-`500` para elas; a ocorrência fica registrada em `tagsIgnoradas`.
+`500` para elas; a ocorrência fica registrada em `tagsIgnoradas`. Da mesma
+forma, jogos cujo detalhe falha mantêm apenas os dados da listagem e têm o
+identificador registrado em `detalhesIgnorados`.
 
 ### Tradução das descrições
 
@@ -22,7 +24,9 @@ Desde 2026-11-18 as `short_description` de `jogos.json` estão traduzidas para
 **PT-BR** (change `recomendacoes-descoberta`), porque a `descricao` do banco —
 exibida na interface e nos cards de recomendação — vem deste arquivo. A
 tradução preserva ids, ordem e todos os demais campos, que seguem o formato
-original da fonte; `metadados.json` continua registrando a data da coleta.
+original da fonte; `metadados.json` continua registrando a data da coleta. A
+`description` completa, coletada do endpoint de detalhe, permanece no idioma da
+fonte.
 
 Atenção: uma nova `coletar` substitui o snapshot pelo conteúdo da fonte e
 descarta a tradução. Após qualquer coleta, as descrições devem ser traduzidas
@@ -42,6 +46,18 @@ jogo:
     "title": "Overwatch",
     "thumbnail": "https://www.freetogame.com/g/540/thumbnail.jpg",
     "short_description": "Descrição curta do jogo.",
+    "description": "Sinopse completa do jogo.",
+    "status": "Live",
+    "screenshots": [
+      { "id": 1334, "image": "https://www.freetogame.com/g/540/overwatch-2-1.jpg" }
+    ],
+    "minimum_system_requirements": {
+      "os": "Windows 10 64-bit",
+      "processor": "Intel Core i3",
+      "memory": "6 GB RAM",
+      "graphics": "NVIDIA GeForce GTX 600 series",
+      "storage": "50 GB"
+    },
     "game_url": "https://www.freetogame.com/open/overwatch",
     "genre": "Shooter",
     "platform": "PC (Windows)",
@@ -54,8 +70,11 @@ jogo:
 ```
 
 O `id` é o identificador externo e é único. `genre` e `platform` vêm como
-strings únicas; `publisher` e `release_date` ficam apenas no snapshot e não são
-sincronizados.
+strings únicas. Desde a versão de formato 2, `description`, `screenshots`,
+`minimum_system_requirements`, `publisher` e `release_date` também são
+sincronizados com o banco e exibidos nos detalhes do jogo; `status` permanece
+apenas no snapshot. Os campos de detalhe são opcionais e ficam vazios quando a
+coleta do jogo falha.
 
 ### `tags.json`
 
@@ -80,18 +99,20 @@ traz as tags. A lista de tags candidatas fica em
 
 ```json
 {
-  "coletadoEm": "2026-11-16T04:44:51.5484177+00:00",
-  "totalJogos": 416,
+  "coletadoEm": "2026-12-08T07:18:43.9978311+00:00",
+  "totalJogos": 417,
   "totalTags": 30,
   "tagsIgnoradas": ["third-person", "zombies"],
+  "detalhesIgnorados": [5, 641],
   "origem": "https://www.freetogame.com/api/",
-  "versaoFormato": 1
+  "versaoFormato": 2
 }
 ```
 
 A sincronização grava `coletadoEm` em `SincronizadoEm` e recusa snapshots com
-`versaoFormato` diferente de `1`, contagens divergentes dos arquivos ou
-identificador duplicado.
+`versaoFormato` diferente de `2`, contagens divergentes dos arquivos ou
+identificador duplicado. Um snapshot v1 precisa ser recolhido com `coletar`
+antes do `sync`.
 
 ## Procedimento de atualização
 
@@ -101,9 +122,12 @@ Na raiz do repositório, com acesso à internet:
 dotnet run --project api/src/GameMatch.Seed -- coletar
 ```
 
-A coleta grava os três arquivos de forma atômica (temporário + troca) e só
-substitui o snapshot anterior se a fonte responder. Depois, com o PostgreSQL no
-ar e a string de conexão configurada:
+A coleta consulta a listagem e, depois, os detalhes de cada jogo com uma única
+tentativa por identificador; falhas individuais são registradas em
+`detalhesIgnorados` e não interrompem a coleta. Os três arquivos são gravados de
+forma atômica (temporário + troca) e só substituem o snapshot anterior se a
+fonte responder. Depois, com o PostgreSQL no ar e a string de conexão
+configurada:
 
 ```powershell
 $env:ConnectionStrings__GameMatch = "Host=localhost;Port=5432;Database=gamematch;Username=gamematch;Password=gamematch-dev"
